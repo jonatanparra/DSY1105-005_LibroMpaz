@@ -1,0 +1,20 @@
+# Gradle / Android Studio
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.kotlin/
+.DS_Store
+/build/
+app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# Llave de evaluación: la pauta pide incluir el .jks (llave/), el APK firmado (apk/) y keystore.properties
+# en el repositorio, por eso NO se ignoran.
+
+# Backend (se entrega aparte; si lo copias dentro del repositorio)
+backend/node_modules/
+backend/data/db.json
+backend/data/db.json.tmp
