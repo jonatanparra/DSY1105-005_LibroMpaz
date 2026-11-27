@@ -96,9 +96,11 @@ com.librompaz.app
 └── util/         Fechas, Dispositivo (vibración y voz), Conectividad
 ```
 
+> Las rutas de código de este README, como `data/local/Daos.kt` o `domain/Validaciones.kt`, son relativas al paquete `com.librompaz.app`. En Android Studio, con la vista **Android**, se encuentran en `app` > `java` (o `kotlin+java`) > `com.librompaz.app` > `data` > `local` > `Daos`. En disco están en `app/src/main/java/com/librompaz/app/`. Para buscar una clase por nombre: **Ctrl+N** (o **Shift** dos veces).
+
 ## Cómo ejecutar
 
-1. Abrir la carpeta del proyecto (la que contiene `settings.gradle.kts`) con **Android Studio**. JDK de Gradle: el que trae Android Studio (*Settings > Build Tools > Gradle > Gradle JDK*, versión 17 o 21). No actualizar Gradle ni el Android Gradle Plugin.
+1. Abrir la carpeta del proyecto (la que contiene `settings.gradle.kts`) con **Android Studio**. En *Settings > Build Tools > Gradle > Gradle JDK* elegir un **JDK 17 o 21** (por ejemplo `jbr-21`). Un JDK 25 no funciona con Gradle 8.7; si es el único que aparece, usar *Download JDK...* y bajar la versión 21. No actualizar Gradle ni el Android Gradle Plugin.
 2. Esperar el *Gradle Sync* (la primera vez necesita internet).
 3. Ejecutar ▶ **Run 'app'** en un emulador o dispositivo (Android 7.0, API 24, o superior).
 4. Ingresar con uno de los usuarios de prueba. La base local se llena sola la primera vez.
@@ -107,21 +109,70 @@ Para instalar directamente el APK firmado: arrastrarlo al emulador o `adb instal
 
 ## Pruebas unitarias
 
+217 pruebas JVM (JUnit 4, MockK, MockWebServer y kotlinx-coroutines-test). Se ejecutan en el computador, sin emulador.
+
+### Dónde están en Android Studio
+
+Con la vista **Android** (la que viene por defecto en el panel *Project*), las pruebas **no** aparecen como `src/test`, sino agrupadas por paquete:
+
 ```
-./gradlew testDebugUnitTest        # 217 pruebas JVM, sin emulador
-./gradlew jacocoTestReport         # pruebas + informe de cobertura
+app
+├── manifests
+├── java  (en versiones recientes: kotlin+java)
+│   ├── com.librompaz.app                  ← código de la app
+│   ├── com.librompaz.app (androidTest)    ← pruebas de interfaz (requieren emulador)
+│   │   └── ui
+│   │       └── LoginScreenTest
+│   └── com.librompaz.app (test)           ← pruebas unitarias
+│       ├── data
+│       │   ├── remote       ApiServiceMockWebServerTest, ConfigServidorTest, ErroresApiTest, MapeadoresTest
+│       │   └── repository   LibroMpazApiRepositoryTest, LibroMpazRepositoryTest, LoginLocalTest,
+│       │                    ModoLocalSinRedTest, PreferenciaModoTest, SelectorFuenteTest
+│       ├── domain           AsistenciaTest, ClaveSeguraTest, MetricasTest, PoliticaAccesoTest,
+│       │                    ReglasDeEscrituraTest, ValidacionesTest
+│       ├── testing          CacheFalsa, FuenteFalsa, RepositorioEnMemoria   (dobles de prueba, no son pruebas)
+│       ├── util             FechasTest
+│       └── viewmodel        LibroMpazViewModelTest
+└── res
 ```
 
-En Android Studio: clic derecho sobre `app/src/test` > **Run 'Tests in test'** (o **Run with Coverage**). El informe de JaCoCo queda en `app/build/reports/jacoco/jacocoTestReport/html/index.html`.
+En disco son `app/src/test/java/com/librompaz/app/...` y `app/src/androidTest/java/com/librompaz/app/...`. Para verlas así, cambia el selector del panel de **Android** a **Project**.
 
-| Archivo de prueba | Qué valida | Qué se simula (mock) |
+### Cómo ejecutarlas desde Android Studio
+
+- **Todas las pruebas unitarias:** clic derecho sobre `com.librompaz.app (test)` > **Run 'Tests in 'com.librompaz.app''**.
+- **Un archivo o una sola prueba:** abrir el archivo (por ejemplo `LibroMpazViewModelTest`) y pulsar el ▶ verde junto al nombre de la clase o de una función `@Test`.
+- **Con cobertura del IDE:** mismo clic derecho > **More Run/Debug > Run 'Tests in ...' with Coverage**. El resultado se ve en la ventana *Coverage*.
+- **Informe JaCoCo** (el que se usa para el 80 % de la rúbrica): abrir la ventana **Gradle** (borde derecho) > `LibroMpaz` > `app` > `Tasks` > `verification` > doble clic en **jacocoTestReport**. Para abrir el informe, cambiar el panel a la vista **Project** e ir a `app/build/reports/jacoco/jacocoTestReport/html/index.html` > clic derecho > **Open In > Browser**.
+
+Si no aparece la opción *Run 'Tests in ...'*, falta sincronizar Gradle: **File > Sync Project with Gradle Files**.
+
+### Desde la terminal
+
+En la pestaña **Terminal** de Android Studio, que en Windows abre PowerShell, desde la carpeta del proyecto:
+
+```
+.\gradlew testDebugUnitTest        # 217 pruebas JVM
+.\gradlew jacocoTestReport         # pruebas + informe de cobertura
+```
+
+La terminal usa `JAVA_HOME`, no el *Gradle JDK* del IDE. Gradle 8.7 necesita un **JDK 17 o 21**. Si aparece `JAVA_HOME is not set` o un error de versión de Java, ejecutar las tareas desde la ventana Gradle o definir el JDK antes. Por ejemplo, con el JDK 21 que descarga Android Studio (ajustar la ruta a la que aparece en *Settings > Build Tools > Gradle > Gradle JDK*):
+
+```
+$env:JAVA_HOME = "$env:USERPROFILE\.jdks\jbr-21.0.11"
+```
+
+### Qué prueba cada archivo
+
+| Archivo de prueba (en `com.librompaz.app (test)`) | Qué valida | Qué se simula (mock) |
 |---|---|---|
-| `viewmodel/LibroMpazViewModelTest` | Login y errores por campo, permisos por perfil, CRUD de asistencia, clases, evaluaciones, notas y anotaciones, avisos, sesión vencida, cambio de modo, cuadro "Servidor" | Repositorios en memoria (`testing/RepositorioEnMemoria`), `Application` con MockK, `Dispatchers.Main` con `UnconfinedTestDispatcher` |
-| `data/repository/LibroMpazRepositoryTest` | Repositorio local: qué pide a cada DAO al crear, leer, actualizar y eliminar, y que cada escritura quede auditada | `AppDatabase` y DAOs con MockK; `withTransaction` con `mockkStatic` |
-| `data/repository/LibroMpazApiRepositoryTest` | Repositorio API: login con/sin red, sincronización atómica, escritura "API primero", respaldo sin red | `FuenteRemota` con MockK y `CacheFalsa` en memoria |
-| `data/remote/ApiServiceMockWebServerTest` | Retrofit real contra un servidor simulado: rutas, métodos, JSON enviado, códigos 400/401/403/404/409/422, timeout, token Bearer, bloqueo de hosts externos | `MockWebServer` |
-| `data/remote/ErroresApiTest`, `MapeadoresTest`, `ConfigServidorTest` | Traducción de errores, conversión DTO ↔ entidad, validación de la dirección del servidor | — (funciones puras) |
-| `domain/*Test`, `util/FechasTest`, `SelectorFuenteTest`, `PreferenciaModoTest`, `LoginLocalTest` | Reglas de negocio, métricas, RBAC, hash de claves, fechas y selección de fuente | Dobles en memoria |
+| `viewmodel` > `LibroMpazViewModelTest` | Login y errores por campo, permisos por perfil, CRUD de asistencia, clases, evaluaciones, notas y anotaciones, avisos, sesión vencida, base incompatible sin cierre de la app, cambio de modo, cuadro "Servidor" | Repositorios en memoria (`testing` > `RepositorioEnMemoria`), `Application` con MockK, `Dispatchers.Main` con `UnconfinedTestDispatcher` |
+| `data.repository` > `LibroMpazRepositoryTest` | Repositorio local: qué pide a cada DAO al crear, leer, actualizar y eliminar, y que cada escritura quede auditada | `AppDatabase` y DAOs con MockK; `withTransaction` con `mockkStatic` |
+| `data.repository` > `LibroMpazApiRepositoryTest` | Repositorio API: login con/sin red, sincronización atómica, escritura "API primero", respaldo sin red | `FuenteRemota` con MockK y `CacheFalsa` en memoria |
+| `data.repository` > `SelectorFuenteTest`, `PreferenciaModoTest`, `LoginLocalTest`, `ModoLocalSinRedTest` | Elección de fuente local/servidor, preferencia de modo, ingreso local con hash, que el modo local no use red | Dobles en memoria (`testing` > `FuenteFalsa`) |
+| `data.remote` > `ApiServiceMockWebServerTest` | Retrofit real contra un servidor simulado: rutas, métodos, JSON enviado, códigos 400/401/403/404/409/422, timeout, token Bearer, bloqueo de hosts externos | `MockWebServer` |
+| `data.remote` > `ErroresApiTest`, `MapeadoresTest`, `ConfigServidorTest` | Traducción de errores, conversión DTO ↔ entidad, validación de la dirección del servidor | — (funciones puras) |
+| `domain` > `*Test`, `util` > `FechasTest` | Reglas de negocio, métricas, RBAC, hash de claves y fechas | — (funciones puras) |
 
 Cobertura (JaCoCo) de la lógica de la app — se excluyen las pantallas Compose, la navegación, el tema, la Activity, los recursos del teléfono y el código que genera Room, que no se ejecutan en la JVM:
 
@@ -135,7 +186,14 @@ Cobertura (JaCoCo) de la lógica de la app — se excluyen las pantallas Compose
 
 ![Pruebas y cobertura](docs/capturas/pruebas-cobertura.png)
 
-Pruebas de interfaz (Compose UI Test, requieren emulador): `./gradlew connectedDebugAndroidTest` ejecuta `app/src/androidTest/.../LoginScreenTest` (campos vacíos, clave oculta y rechazo de una dirección pública en el cuadro "Servidor").
+### Pruebas de interfaz (requieren emulador)
+
+`LoginScreenTest`, en `com.librompaz.app (androidTest)` > `ui`, usa Compose UI Test y revisa tres cosas: los mensajes de campos vacíos, que la clave esté oculta y que el cuadro "Servidor" rechace una dirección pública. Para ejecutarla:
+
+1. Encender un emulador o conectar un teléfono.
+2. Clic derecho sobre `LoginScreenTest` > **Run 'LoginScreenTest'**. Desde la terminal: `.\gradlew connectedDebugAndroidTest`.
+
+La prueba deja la app en modo local al terminar.
 
 ## APK firmado
 
