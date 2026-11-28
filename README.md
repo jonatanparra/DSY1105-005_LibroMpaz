@@ -111,41 +111,52 @@ Para instalar directamente el APK firmado: arrastrarlo al emulador o `adb instal
 
 217 pruebas JVM (JUnit 4, MockK, MockWebServer y kotlinx-coroutines-test). Se ejecutan en el computador, sin emulador.
 
-### Dónde están en Android Studio
+### Cómo ejecutarlas en Android Studio (forma recomendada)
 
-Con la vista **Android** (la que viene por defecto en el panel *Project*), las pruebas **no** aparecen como `src/test`, sino agrupadas por paquete:
+El proyecto trae tres **configuraciones de ejecución** en la carpeta `.run/`, que se sube a GitHub. Después del *Gradle Sync* aparecen en el selector de configuraciones de la barra superior, donde normalmente dice **app**:
+
+| Configuración | Qué hace | Requisito |
+|---|---|---|
+| **Pruebas unitarias** | Ejecuta las 217 pruebas JVM y muestra el árbol de resultados | Ninguno |
+| **Cobertura JaCoCo** | Ejecuta las pruebas y genera el informe de cobertura. En la ventana **Run**, seleccionar el nodo **Test Results** y bajar hasta el final: la línea `Informe de cobertura: file:/...index.html` abre el informe en el navegador con un clic | Ninguno |
+| **Pruebas de interfaz (emulador)** | Ejecuta `LoginScreenTest` (3 pruebas de Compose UI Test) | Emulador encendido o teléfono conectado |
+
+Pasos: elegir la configuración en el selector, pulsar ▶ (**Run**) y ver el resultado en la ventana **Run**. Para volver a ejecutar la app, elegir otra vez **app** en el selector.
+
+Si el selector no muestra estas configuraciones, falta sincronizar: **File > Sync Project with Gradle Files**.
+
+### Otras formas de ejecutarlas
+
+- **Un archivo o una sola prueba:** abrir el archivo (por ejemplo `LibroMpazViewModelTest`), pulsar el ▶ verde del margen izquierdo, junto a `class LibroMpazViewModelTest` o junto a una función `@Test`, y elegir **Run '...'**. El menú también trae **Run '...' with Coverage**, la cobertura del IDE.
+- **Todas las de un paquete:** clic derecho sobre `com.librompaz.app (test)` o sobre una de sus carpetas > **Run 'Tests in ...'**.
+- **Ventana Gradle:** Android Studio no arma por defecto la lista de tareas de Gradle. Por eso, en la ventana **Gradle** (borde derecho), `app` aparece sin `Tasks` y se ve el aviso *Task list not built*. Hay dos alternativas: usar las configuraciones de `.run/`, o hacer clic en ese aviso, que abre *Settings > Experimental*, y marcar **Configure all Gradle tasks during Gradle Sync**; luego sincronizar y buscar `app > Tasks > verification > jacocoTestReport`.
+
+### Dónde están los archivos de prueba
+
+Con la vista **Android** (la que viene por defecto en el panel *Project*), las pruebas aparecen agrupadas por paquete dentro de `app > kotlin+java` (en versiones anteriores, `app > java`). Android Studio junta en un solo nodo los paquetes que tienen una sola subcarpeta, por eso el de interfaz se ve como `com.librompaz.app.ui`:
 
 ```
 app
 ├── manifests
-├── java  (en versiones recientes: kotlin+java)
-│   ├── com.librompaz.app                  ← código de la app
-│   ├── com.librompaz.app (androidTest)    ← pruebas de interfaz (requieren emulador)
-│   │   └── ui
-│   │       └── LoginScreenTest
-│   └── com.librompaz.app (test)           ← pruebas unitarias
-│       ├── data
-│       │   ├── remote       ApiServiceMockWebServerTest, ConfigServidorTest, ErroresApiTest, MapeadoresTest
-│       │   └── repository   LibroMpazApiRepositoryTest, LibroMpazRepositoryTest, LoginLocalTest,
-│       │                    ModoLocalSinRedTest, PreferenciaModoTest, SelectorFuenteTest
-│       ├── domain           AsistenciaTest, ClaveSeguraTest, MetricasTest, PoliticaAccesoTest,
-│       │                    ReglasDeEscrituraTest, ValidacionesTest
-│       ├── testing          CacheFalsa, FuenteFalsa, RepositorioEnMemoria   (dobles de prueba, no son pruebas)
-│       ├── util             FechasTest
-│       └── viewmodel        LibroMpazViewModelTest
+├── kotlin+java
+│   ├── com.librompaz.app                          ← código de la app
+│   ├── com.librompaz.app (test)                   ← pruebas unitarias
+│   │   ├── data
+│   │   │   ├── remote       ApiServiceMockWebServerTest, ConfigServidorTest, ErroresApiTest, MapeadoresTest
+│   │   │   └── repository   LibroMpazApiRepositoryTest, LibroMpazRepositoryTest, LoginLocalTest,
+│   │   │                    ModoLocalSinRedTest, PreferenciaModoTest, SelectorFuenteTest
+│   │   ├── domain           AsistenciaTest, ClaveSeguraTest, MetricasTest, PoliticaAccesoTest,
+│   │   │                    ReglasDeEscrituraTest, ValidacionesTest
+│   │   ├── testing          CacheFalsa, FuenteFalsa, RepositorioEnMemoria   (dobles de prueba, no son pruebas)
+│   │   ├── util             FechasTest
+│   │   └── viewmodel        LibroMpazViewModelTest
+│   ├── com.librompaz.app.data.remote (debug)      ← registro de red solo del build debug
+│   └── com.librompaz.app.ui (androidTest)         ← pruebas de interfaz
+│       └── LoginScreenTest
 └── res
 ```
 
-En disco son `app/src/test/java/com/librompaz/app/...` y `app/src/androidTest/java/com/librompaz/app/...`. Para verlas así, cambia el selector del panel de **Android** a **Project**.
-
-### Cómo ejecutarlas desde Android Studio
-
-- **Todas las pruebas unitarias:** clic derecho sobre `com.librompaz.app (test)` > **Run 'Tests in 'com.librompaz.app''**.
-- **Un archivo o una sola prueba:** abrir el archivo (por ejemplo `LibroMpazViewModelTest`) y pulsar el ▶ verde junto al nombre de la clase o de una función `@Test`.
-- **Con cobertura del IDE:** mismo clic derecho > **More Run/Debug > Run 'Tests in ...' with Coverage**. El resultado se ve en la ventana *Coverage*.
-- **Informe JaCoCo** (el que se usa para el 80 % de la rúbrica): abrir la ventana **Gradle** (borde derecho) > `LibroMpaz` > `app` > `Tasks` > `verification` > doble clic en **jacocoTestReport**. Para abrir el informe, cambiar el panel a la vista **Project** e ir a `app/build/reports/jacoco/jacocoTestReport/html/index.html` > clic derecho > **Open In > Browser**.
-
-Si no aparece la opción *Run 'Tests in ...'*, falta sincronizar Gradle: **File > Sync Project with Gradle Files**.
+En disco están en `app/src/test/java/com/librompaz/app/...` y `app/src/androidTest/java/com/librompaz/app/ui/`. Para verlas así, cambiar el selector del panel de **Android** a **Project**.
 
 ### Desde la terminal
 
@@ -156,7 +167,7 @@ En la pestaña **Terminal** de Android Studio, que en Windows abre PowerShell, d
 .\gradlew jacocoTestReport         # pruebas + informe de cobertura
 ```
 
-La terminal usa `JAVA_HOME`, no el *Gradle JDK* del IDE. Gradle 8.7 necesita un **JDK 17 o 21**. Si aparece `JAVA_HOME is not set` o un error de versión de Java, ejecutar las tareas desde la ventana Gradle o definir el JDK antes. Por ejemplo, con el JDK 21 que descarga Android Studio (ajustar la ruta a la que aparece en *Settings > Build Tools > Gradle > Gradle JDK*):
+La terminal usa `JAVA_HOME`, no el *Gradle JDK* del IDE, y Gradle 8.7 necesita un **JDK 17 o 21**. Si aparece `JAVA_HOME is not set` o un error de versión de Java, usar las configuraciones de `.run/` o definir antes el JDK. Por ejemplo, con el JDK 21 que descarga Android Studio (ajustar la ruta a la que aparece en *Settings > Build Tools > Gradle > Gradle JDK*):
 
 ```
 $env:JAVA_HOME = "$env:USERPROFILE\.jdks\jbr-21.0.11"
@@ -188,10 +199,11 @@ Cobertura (JaCoCo) de la lógica de la app — se excluyen las pantallas Compose
 
 ### Pruebas de interfaz (requieren emulador)
 
-`LoginScreenTest`, en `com.librompaz.app (androidTest)` > `ui`, usa Compose UI Test y revisa tres cosas: los mensajes de campos vacíos, que la clave esté oculta y que el cuadro "Servidor" rechace una dirección pública. Para ejecutarla:
+`LoginScreenTest`, en `com.librompaz.app.ui (androidTest)`, usa Compose UI Test y revisa tres cosas: los mensajes de campos vacíos, que la clave esté oculta y que el cuadro "Servidor" rechace una dirección pública. Para ejecutarla:
 
-1. Encender un emulador o conectar un teléfono.
-2. Clic derecho sobre `LoginScreenTest` > **Run 'LoginScreenTest'**. Desde la terminal: `.\gradlew connectedDebugAndroidTest`.
+1. Elegir el emulador en el selector de dispositivos de la barra superior (o conectar un teléfono).
+2. Elegir la configuración **Pruebas de interfaz (emulador)** y pulsar ▶. Otra opción: abrir `LoginScreenTest`, pulsar el ▶ verde junto a `class LoginScreenTest` y elegir **Run 'LoginScreenTest'**. Desde la terminal: `.\gradlew connectedDebugAndroidTest`.
+3. Resultado esperado en la ventana **Run**: 3 pruebas en verde.
 
 La prueba deja la app en modo local al terminar.
 

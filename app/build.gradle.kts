@@ -206,3 +206,11 @@ tasks.register<JacocoReport>("jacocoTestReport") {
         csv.required.set(true)
     }
 }
+
+// Al terminar, deja en la consola un enlace clicable al informe HTML (en Android Studio se abre con un clic).
+tasks.named<JacocoReport>("jacocoTestReport") {
+    doLast {
+        val informe = reports.html.outputLocation.get().file("index.html").asFile
+        println("Informe de cobertura: ${informe.toURI()}")
+    }
+}
